@@ -1,0 +1,11 @@
+**/*.pptx
+**/*.pdf
+**/*.docx
+**/.vscode
+sample
+**/*.rar
+**/*.zip
+**/*.png
+**/*.exe
+**/*.jpg
+.vscode

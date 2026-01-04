@@ -1,0 +1,78 @@
+Input: n (机器部件数量),
+       m (供应商数量), 
+       d (预算上限),
+       c (价格矩阵 n×m，c[i][j]表示从供应商j购买部件i的价格),
+       w (重量矩阵 n×m，w[i][j]表示从供应商j购买部件i的重量)
+Output: bestWeight (最小总重量),
+        bestSolution (最优供应商选择方案，如果无解则为无穷大)
+
+// 预处理：计算下界数组
+lb ← array of size n
+for i from 0 to n-1 do
+  minWeight ← infinity
+  for j from 0 to m-1 do
+    if w[i][j] < minWeight then
+      minWeight ← w[i][j]
+    end if
+  end for
+  lb[i] ← minWeight
+end for
+
+// 计算累积下界(从后往前)
+for i from n-2 down to 0 do
+  lb[i] ← lb[i] + lb[i+1]
+end for
+
+// 初始化
+bestWeight ← infinity
+bestSolution ← array of size n
+priorityQueue ← empty priority queue (按重量升序排列)
+rootNode ← Node{weight: 0, cost: 0, level: -1, supplier: 0, parent: null}
+push rootNode to priorityQueue
+
+// 分支限界主循环
+while priorityQueue is not empty do
+  currentNode ← pop from priorityQueue
+  
+  // 到达叶子节点(选完所有部件)
+  if currentNode.level == n-1 then
+    if currentNode.weight < bestWeight AND currentNode.cost <= d then
+      bestWeight ← currentNode.weight
+      // 回溯路径获取最优解
+      temp ← currentNode
+      while temp.level != -1 do
+        bestSolution[temp.level] ← temp.supplier + 1
+        temp ← temp.parent
+      end while
+    end if
+  else
+    // 扩展子节点(为下一个部件选择供应商)
+    nextLevel ← currentNode.level + 1
+    for j from 0 to m-1 do
+      newWeight ← currentNode.weight + w[nextLevel][j]
+      newCost ← currentNode.cost + c[nextLevel][j]
+      
+      childNode ← Node{
+        weight: newWeight,
+        cost: newCost, 
+        level: nextLevel,
+        supplier: j,
+        parent: currentNode
+      }
+      
+      // 计算重量下界
+      if nextLevel == n-1 then
+        lowerBound ← newWeight
+      else
+        lowerBound ← newWeight + lb[nextLevel+1]
+      end if
+      
+      // 剪枝条件：成本不超预算 且 下界小于当前最优解
+      if newCost <= d AND lowerBound < bestWeight then
+        push childNode to priorityQueue
+      end if
+    end for
+  end if
+end while
+
+return bestWeight, bestSolution
